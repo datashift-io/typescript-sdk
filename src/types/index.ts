@@ -20,6 +20,8 @@ export interface Task {
   metadata: Record<string, unknown>;
   choices: TaskChoice[] | null;
   max_selections: number | null;
+  // Per-task allow_other override; multiple_choice only. null uses the queue setting.
+  allow_other: boolean | null;
   summary: string | null;
   sla_deadline: string | null;
   reviewed_at: string | null;
@@ -46,6 +48,8 @@ export interface SubmitTaskInput {
   choices?: TaskChoice[];
   // Per-task upper bound on selections; MC only. Overrides queue.max_selections.
   maxSelections?: number;
+  // Per-task allow_other override; MC only. Overrides queue.allow_other.
+  allowOther?: boolean;
 }
 
 // Queue types
@@ -76,6 +80,8 @@ export interface Queue {
   review_type: ReviewType;
   review_options: ReviewOption[];
   max_selections: number | null;
+  // multiple_choice only. Human reviewers can choose `other` and enter a value.
+  allow_other: boolean;
   result_required: boolean;
   feedback_required: FeedbackRequired;
   assignment: AssignmentStrategy;
@@ -86,6 +92,17 @@ export interface Queue {
 }
 
 // Review types
+// Result key for a value a reviewer entered on a multiple_choice task. The
+// value is in the review's data under the same key.
+export const OTHER_CHOICE_KEY = 'other';
+
+// Value a reviewer entered for `other`. `data` uses the same field names as
+// the task's choices.
+export interface OtherValue {
+  label: string;
+  data?: Record<string, string>;
+}
+
 export interface Review {
   id: string;
   task_id: string;
@@ -146,6 +163,8 @@ export interface WebhookTaskData {
   choices: TaskChoice[] | null;
   // Per-task max_selections override for multiple_choice queues; null otherwise.
   max_selections: number | null;
+  // Per-task allow_other override for multiple_choice queues; null otherwise.
+  allow_other: boolean | null;
   sla_deadline: string | null;
   reviewed_at: string | null;
   created_at: string;

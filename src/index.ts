@@ -13,6 +13,9 @@ export {
   ServerError,
 } from './errors.js';
 
+// Constants
+export { OTHER_CHOICE_KEY } from './types/index.js';
+
 // Types
 export type {
   // Task
@@ -28,6 +31,7 @@ export type {
   // Review
   Review,
   ReviewResult,
+  OtherValue,
   ListReviewsFilters,
   // Webhook events
   WebhookEvent,

@@ -29,6 +29,7 @@ export class TaskResource {
       external_id: input.externalId,
       choices: input.choices,
       max_selections: input.maxSelections,
+      allow_other: input.allowOther,
     });
     return response.data;
   }
