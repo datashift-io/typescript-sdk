@@ -236,6 +236,7 @@ interface WebhookTaskData {
     metadata: Record<string, unknown>;
     choices: TaskChoice[] | null;     // multiple_choice queues only
     max_selections: number | null;    // per-task override; multiple_choice only
+    allow_other: boolean | null;      // per-task override; multiple_choice only
     sla_deadline: string | null;
     reviewed_at: string | null;
     created_at: string;
@@ -274,6 +275,7 @@ interface Task {
     metadata: Record<string, unknown>;
     choices: TaskChoice[] | null;     // multiple_choice queues only
     max_selections: number | null;    // per-task override; multiple_choice only
+    allow_other: boolean | null;      // per-task override; multiple_choice only
     summary: string | null;
     sla_deadline: string | null;
     reviewed_at: string | null;
@@ -312,6 +314,7 @@ interface Queue {
     // Selection primitives. review_type sets sensible defaults; explicit
     // values override.
     max_selections: number | null;   // 1 = single-select, null = unbounded
+    allow_other: boolean;            // multiple_choice only
     result_required: boolean;        // if false, empty selection is valid
     feedback_required: 'never' | 'always' | 'when_empty';
     assignment: 'manual' | 'round_robin' | 'ai_first';
@@ -353,6 +356,26 @@ If none of the candidates is a real match, the reviewer can submit an
 empty result. Configure the queue with `result_required: false` and
 `feedback_required: 'when_empty'` to require an explanation in that case;
 no reserved `__none__` key needed.
+
+If the right answer may not be among the candidates, enable `allow_other`
+on the queue, or pass `allowOther: true` on the task. Human reviewers then
+see an Other option and can enter a name plus the same fields your choices
+carry in `data`. AI reviewers cannot choose it. The result includes
+`'other'`, and the value is in the review's `data.other`:
+
+```typescript
+import { OTHER_CHOICE_KEY, OtherValue } from '@datashift/sdk';
+
+const task = await datashift.task.waitForReview(taskId);
+const review = task.reviews!.at(-1)!;
+if (review.result.includes(OTHER_CHOICE_KEY)) {
+    const other = review.data[OTHER_CHOICE_KEY] as OtherValue;
+    console.log(other.label, other.data?.address);
+}
+```
+
+`other` counts toward `max_selections`, and the choice key `other` is
+reserved when `allow_other` is on.
 
 ### Review
 
