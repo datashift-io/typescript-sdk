@@ -82,6 +82,9 @@ const task = await datashift.task.submit({
 // Get task by ID
 const task = await datashift.task.get(taskId);
 
+// Cancel a task that has not been reviewed yet
+const canceled = await datashift.task.cancel(taskId);
+
 // List tasks
 const tasks = await datashift.task.list({
     queueId?: string;
@@ -95,6 +98,8 @@ const reviewed = await datashift.task.waitForReview(taskId, {
     maxPollInterval: 30000 // Back off to 30s
 });
 ```
+
+`cancel` returns the task with `state` set to `canceled` and sends a `task.canceled` webhook event. It throws a `DatashiftError` with `status` 409 if the task is already reviewed or canceled.
 
 `waitForReview` throws `TaskCanceledError` if the task is canceled before it is reviewed, and `TimeoutError` if no review arrives within `timeout`.
 
@@ -156,7 +161,7 @@ await datashift.webhook.delete(webhookId);
 
 ## Webhooks
 
-Webhooks provide async notifications when tasks are reviewed.
+Webhooks provide async notifications when tasks are created, reviewed or canceled.
 
 ### Setting Up a Webhook Endpoint
 
@@ -189,6 +194,9 @@ app.post('/webhook/datashift',
         } else if (event.event === 'task.created') {
             const {task, queue} = event.data;
             console.log(`Task ${task.id} created in queue ${queue.key}`);
+        } else if (event.event === 'task.canceled') {
+            const {task} = event.data;
+            console.log(`Task ${task.id} canceled at ${task.canceled_at}`);
         }
 
         res.status(200).send('OK');
@@ -202,6 +210,7 @@ app.post('/webhook/datashift',
 |------------------|--------------------------------|
 | `task.created`  | A new task was submitted for review |
 | `task.reviewed` | A task has been reviewed (includes all reviews) |
+| `task.canceled` | A task was canceled before it was reviewed |
 
 ### Webhook Payloads
 
@@ -239,6 +248,7 @@ interface WebhookTaskData {
     allow_other: boolean | null;      // per-task override; multiple_choice only
     sla_deadline: string | null;
     reviewed_at: string | null;
+    canceled_at?: string | null;      // task.canceled events only
     created_at: string;
 }
 
@@ -256,8 +266,18 @@ interface WebhookReviewData {
     created_at: string;
 }
 
+// task.canceled
+interface TaskCanceledWebhookEvent {
+    event: 'task.canceled';
+    timestamp: string;
+    data: {
+        task: WebhookTaskData;
+        queue: WebhookQueueData;
+    };
+}
+
 // Union type for all webhook events
-type WebhookEvent = TaskCreatedWebhookEvent | TaskReviewedWebhookEvent;
+type WebhookEvent = TaskCreatedWebhookEvent | TaskReviewedWebhookEvent | TaskCanceledWebhookEvent;
 ```
 
 ## Types

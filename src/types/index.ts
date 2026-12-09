@@ -150,7 +150,7 @@ export interface ReviewResult {
 }
 
 // Webhook event types
-export type WebhookEventType = 'task.created' | 'task.reviewed';
+export type WebhookEventType = 'task.created' | 'task.reviewed' | 'task.canceled';
 
 export interface WebhookTaskData {
   id: string;
@@ -167,6 +167,8 @@ export interface WebhookTaskData {
   allow_other: boolean | null;
   sla_deadline: string | null;
   reviewed_at: string | null;
+  // Set only on task.canceled events.
+  canceled_at?: string | null;
   created_at: string;
 }
 
@@ -203,4 +205,16 @@ export interface TaskReviewedWebhookEvent {
   };
 }
 
-export type WebhookEvent = TaskCreatedWebhookEvent | TaskReviewedWebhookEvent;
+export interface TaskCanceledWebhookEvent {
+  event: 'task.canceled';
+  timestamp: string;
+  data: {
+    task: WebhookTaskData;
+    queue: WebhookQueueData;
+  };
+}
+
+export type WebhookEvent =
+  | TaskCreatedWebhookEvent
+  | TaskReviewedWebhookEvent
+  | TaskCanceledWebhookEvent;
