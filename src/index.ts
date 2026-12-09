@@ -41,6 +41,7 @@ export type {
   WebhookReviewData,
   TaskCreatedWebhookEvent,
   TaskReviewedWebhookEvent,
+  TaskCanceledWebhookEvent,
   // Config
   RestClientConfig,
   WaitOptions,

@@ -43,6 +43,17 @@ export class TaskResource {
   }
 
   /**
+   * Cancel a task that has not been reviewed yet. Returns the task with
+   * `state` set to `canceled`.
+   *
+   * @throws {DatashiftError} With status 409 if the task is already reviewed or canceled.
+   */
+  async cancel(taskId: string): Promise<Task> {
+    const response = await this.client.post<Task>(`/task/${taskId}/cancel`);
+    return response.data;
+  }
+
+  /**
    * Get task status
    */
   private async getStatus(taskId: string): Promise<TaskStatus> {
